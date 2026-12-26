@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +31,7 @@ import com.car.dh.ui.theme.DHCarInfoTheme
 
 @Composable
 fun SkyControlScreen(modifier: Modifier = Modifier) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(
         modifier = Modifier
             .then(modifier)
@@ -37,7 +40,10 @@ fun SkyControlScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.Start
     ) {
         Row(
-            modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+            modifier = Modifier.padding(
+                top = if (landscape) 8.dp else 14.dp,
+                bottom = if (landscape) 5.dp else 8.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -59,7 +65,7 @@ fun SkyControlScreen(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(DHCarInfoTheme.panel)
-                .padding(10.dp),
+                .padding(if (landscape) 7.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val itemSource = remember {
@@ -94,20 +100,20 @@ fun SkyControlScreen(modifier: Modifier = Modifier) {
                         .clip(RoundedCornerShape(12.dp))
                         .background(DHCarInfoTheme.inactive.copy(alpha = 0.35f))
                         .clickable(onClick = { item.control() })
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = if (landscape) 6.dp else 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(if (landscape) 21.dp else 24.dp),
                         painter = painterResource(item.iconRes),
                         contentDescription = null,
                         tint = DHCarInfoTheme.accent
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(if (landscape) 2.dp else 4.dp))
                     Text(
                         text = item.title,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
+                        fontSize = if (landscape) 12.sp else 13.sp,
                         color = DHCarInfoTheme.text
                     )
                 }

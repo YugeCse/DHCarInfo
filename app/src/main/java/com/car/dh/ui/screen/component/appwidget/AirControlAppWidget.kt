@@ -131,11 +131,20 @@ private fun AirControlAppWidgetContent(
 
         // —— 自适应尺寸：以组件宽度为基准等比缩放，并限制在可用范围内 ——
         val width = widgetSize.width
-        val outerPadding = (width * 0.05f).coerceIn(12.dp, 20.dp)
-        val tileBtnSize = (width * 0.15f).coerceIn(40.dp, 54.dp)
+        val height = widgetSize.height
+        val isWideShort = width > height * 1.55f
+        // 宽屏小组件不能只按宽度放大：同时受高度约束，避免按钮/温度胶囊挤出边界。
+        val outerPadding =
+            minOf((width * 0.04f).coerceIn(8.dp, 18.dp), (height * 0.06f).coerceIn(6.dp, 16.dp))
+        val tileBtnSize = minOf(
+            (width * 0.15f).coerceIn(36.dp, 54.dp),
+            (height * if (isWideShort) 0.22f else 0.18f).coerceIn(30.dp, 54.dp)
+        )
         // BYD 风格：风量排在温控胶囊上一排，底部为左右两个温度胶囊
-        val pillHeight = (width * 0.16f).coerceIn(52.dp, 64.dp)
-        val pillBtnSize = (width * 0.10f).coerceIn(32.dp, 42.dp)
+        val pillHeight =
+            minOf((width * 0.16f).coerceIn(44.dp, 64.dp), (height * 0.25f).coerceIn(40.dp, 64.dp))
+        val pillBtnSize =
+            minOf((width * 0.10f).coerceIn(30.dp, 42.dp), (height * 0.20f).coerceIn(28.dp, 42.dp))
         val pillValueFontSize = (width.value * 0.305f).coerceIn(15f, 28f).sp
         // 温度文案：到极值时自动显示 LO / HI
         val tempTextLeft = formatTemp(tempLeft)
@@ -154,7 +163,7 @@ private fun AirControlAppWidgetContent(
                 modifier = GlanceModifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(GlanceModifier.height(12.dp))
+                Spacer(GlanceModifier.height(if (isWideShort) 2.dp else 8.dp))
                 // 功能按键排
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
@@ -169,7 +178,7 @@ private fun AirControlAppWidgetContent(
                         icon = if (isAcOn)
                             R.drawable.ic_air_ac_status_on
                         else R.drawable.ic_air_ac_status_off,
-                        onClick = airController::toggleFrontDefrost,
+                        onClick = airController::toggleAc,
                     )
                     Spacer(GlanceModifier.defaultWeight())
                     FunctionTileButton(
@@ -239,6 +248,7 @@ private fun AirControlAppWidgetContent(
                         .fillMaxWidth()
                         .height(pillHeight),
                     btnSize = tileBtnSize,
+                    enabled = isPowerOn,
                     level = if (isPowerOn) windLevel else 0,
                     maxLevel = AirController.WIND_MAX,
                     activeColor = globalConfig.airAppWidgetMarkOvalSelectColor,

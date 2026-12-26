@@ -101,9 +101,16 @@ private fun CarControlAppWidgetContent() {
     key(dataVersion) {
         val globalConfig = LocalGlobalConfig.current
         val context = LocalContext.current
-        val width = LocalSize.current.width
+        val widgetSize = LocalSize.current
+        val width = widgetSize.width
+        val height = widgetSize.height
+        val horizontalLayout = width > height * 1.45f
         val carControl = CarBaseController.singleton()
         val driveModeInt by CarControlAppWidget.driveModeInt.collectAsState()
+        val tileBtnSize = minOf(
+            (width * if (horizontalLayout) 0.105f else 0.5f).coerceIn(36.dp, 76.dp),
+            (height * if (horizontalLayout) 0.34f else 0.22f).coerceIn(32.dp, 76.dp)
+        )
         Column(
             modifier = GlanceModifier
                 .cornerRadius(AppWidgetUiCompat.backgroundRadius(context))
@@ -111,24 +118,43 @@ private fun CarControlAppWidgetContent() {
                     if (!globalConfig.isAirAppWidgetRenderBackground) this
                     else background(ImageProvider(R.drawable.bg_app_widget))
                 }
-                .fillMaxSize(),
+                .fillMaxSize()
+                .padding(if (horizontalLayout) 6.dp else 0.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val tileBtnSize =
-                (width * 0.5f).coerceIn(40.dp, 80.dp)
-            Spacer(GlanceModifier.height(12.dp))
-            Spacer(GlanceModifier.defaultWeight())
-            DriveModeControlView(
-                globalConfig = globalConfig,
-                driveModeInt = driveModeInt,
-                carControl = carControl,
-                tileBtnSize = tileBtnSize,
-            )
-            SkyWindowControlView(
-                globalConfig = globalConfig,
-                tileBtnSize = tileBtnSize,
-            )
-            Spacer(GlanceModifier.defaultWeight())
+            if (horizontalLayout) {
+                Row(
+                    modifier = GlanceModifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DriveModeControlView(
+                        modifier = GlanceModifier.defaultWeight(),
+                        globalConfig = globalConfig,
+                        driveModeInt = driveModeInt,
+                        carControl = carControl,
+                        tileBtnSize = tileBtnSize,
+                    )
+                    SkyWindowControlView(
+                        modifier = GlanceModifier.defaultWeight(),
+                        tileBtnSize = tileBtnSize,
+                        globalConfig = globalConfig,
+                    )
+                }
+            } else {
+                Spacer(GlanceModifier.height(8.dp))
+                Spacer(GlanceModifier.defaultWeight())
+                DriveModeControlView(
+                    globalConfig = globalConfig,
+                    driveModeInt = driveModeInt,
+                    carControl = carControl,
+                    tileBtnSize = tileBtnSize,
+                )
+                SkyWindowControlView(
+                    globalConfig = globalConfig,
+                    tileBtnSize = tileBtnSize,
+                )
+                Spacer(GlanceModifier.defaultWeight())
+            }
         }
     }
 }

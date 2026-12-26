@@ -1,19 +1,41 @@
 package com.car.dh.app
 
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.car.dh.ui.screen.base.WidgetBootUpdater
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 
-/** 设备启动广播 **/
+/** 设备启动广播：只负责快速提交持久化恢复任务，不在广播回调中执行耗时操作。 */
 class BootReceiver : BroadcastReceiver() {
 
-    @SuppressLint("UnsafeProtectedBroadcastReceiver")
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // if (intent?.action !in WidgetBootUpdater.BOOT_ACTIONS) return
-        // 传入 this 让更新任务通过 goAsync 保活，避免 onReceive 返回后进程被回收
-        context?.let { WidgetBootUpdater.updateAllAppWidgets(it, this) }
+    override fun onReceive(context: Context, intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action !in BOOT_ACTIONS) return
+
+        val request = OneTimeWorkRequestBuilder<WidgetRecoveryWorker>()
+            .setInitialDelay(15, TimeUnit.SECONDS)
+            .setBackoffCriteria(
+                androidx.work.BackoffPolicy.EXPONENTIAL,
+                10,
+                TimeUnit.SECONDS
+            )
+            .build()
+
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            request
+        )
     }
 
+    companion object {
+        private const val WORK_NAME = "dh_widget_boot_recovery"
+        private val BOOT_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            "android.intent.action.QUICKBOOT_POWERON"
+        )
+    }
 }

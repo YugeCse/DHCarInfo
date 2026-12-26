@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -83,10 +84,69 @@ fun AirControlScreen(modifier: Modifier = Modifier) {
                 .background(DHCarInfoTheme.bg)
                 .padding(16.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val wideLayout = maxWidth > maxHeight * 0.95f
+                if (wideLayout) {
+                    // 1920×720 等带鱼屏：温度区与风量/快捷操作区并排，避免纵向堆叠。
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TemperaturePanel(
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(DHCarInfoTheme.panel)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            active = isPowerOn,
+                            temp = localTemp,
+                            onTempUp = viewModel::increaseTemp,
+                            onTempDown = viewModel::decreaseTemp,
+                            onSetMin = viewModel::setTempMin,
+                            onSetMax = viewModel::setTempMax,
+                            onRelease = viewModel::releaseKey,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(DHCarInfoTheme.panel)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            WindPanel(
+                                active = isPowerOn,
+                                level = windLevel,
+                                onChangeWindLevel = viewModel::setWindLevel,
+                                onUpPress = viewModel::incrementWindLevel,
+                                onDownPress = viewModel::decrementWindLevel,
+                                onRelease = viewModel::releaseKey
+                            )
+                            HorizontalDivider(color = Color.DarkGray.copy(alpha = 0.5f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val actionSize = 48.dp
+                                ImageButton(modifier = Modifier.size(actionSize), active = isPowerOn, activeIcon = R.drawable.ic_air_power_status_on, inactiveIcon = R.drawable.ic_air_power_status_off, backgroundShape = RoundedCornerShape(10.dp), onPress = viewModel::togglePower, onRelease = viewModel::releaseKey)
+                                ImageButton(modifier = Modifier.size(actionSize), active = isPowerOn && isAcOn, activeIcon = R.drawable.ic_air_ac_status_on, inactiveIcon = R.drawable.ic_air_ac_status_off, backgroundShape = RoundedCornerShape(10.dp), onPress = viewModel::toggleAc, onRelease = viewModel::releaseKey)
+                                ImageButton(modifier = Modifier.size(actionSize), active = isPowerOn && airStateInfo.cycle == 1, activeIcon = if (airStateInfo.cycle == 1) R.drawable.ic_air_mode_in_cycle else R.drawable.ic_air_mode_out_cycle, backgroundShape = RoundedCornerShape(10.dp), onPress = viewModel::toggleCycle, onRelease = viewModel::releaseKey)
+                                ImageButton(modifier = Modifier.size(actionSize), active = isPowerOn && airStateInfo.frontDefrost == 1, activeIcon = R.drawable.ic_air_front_defrost, backgroundShape = RoundedCornerShape(10.dp), onPress = viewModel::toggleFrontDefrost, onRelease = viewModel::releaseKey)
+                                ImageButton(modifier = Modifier.size(actionSize), active = isPowerOn && (airStateInfo.modeBody == 1 || airStateInfo.modeUp == 1 || airStateInfo.modeFoot == 1), activeIcon = when { airStateInfo.modeUp == 1 -> R.drawable.ic_air_dir_face; airStateInfo.modeBody == 1 -> R.drawable.ic_air_dir_body; airStateInfo.modeFoot == 1 -> R.drawable.ic_air_dir_foot; else -> R.drawable.ic_air_dir_frost }, backgroundShape = RoundedCornerShape(10.dp), onPress = viewModel::toggleMode, onRelease = viewModel::releaseKey)
+                                ImageButton(modifier = Modifier.size(actionSize), active = false, activeIcon = R.drawable.ic_air_settings, backgroundShape = RoundedCornerShape(10.dp), onPress = { viewModel.isAirSettingDialogVisible = true }, onRelease = {})
+                                ImageButton(modifier = Modifier.size(actionSize), active = false, activeIcon = R.drawable.ic_back_home, backgroundShape = RoundedCornerShape(10.dp), onPress = { ActivityLaunch.backHomeDesktop() }, onRelease = {})
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                 // ---------- 顶部：温度面板 + 悬浮电源 ----------
                 Box(
                     modifier = Modifier
@@ -242,6 +302,8 @@ fun AirControlScreen(modifier: Modifier = Modifier) {
                                 onPress = { ActivityLaunch.backHomeDesktop() }
                             )
                         }
+                    }
+                }
                     }
                 }
             }

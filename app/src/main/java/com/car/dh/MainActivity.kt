@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,20 +18,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowInsetsControllerCompat
 import com.car.dh.ui.screen.air.AirControlScreen
 import com.car.dh.ui.screen.base.CarBaseControlScreen
 import com.car.dh.ui.screen.base.CarDataBusDataObserver
 import com.car.dh.ui.screen.base.SkyControlScreen
-import com.car.dh.ui.screen.base.WidgetBootUpdater
 import com.car.dh.ui.theme.DHCarInfoTheme
 
 
@@ -42,9 +44,6 @@ class MainActivity : ComponentActivity() {
                 SideEffect {
                     WindowInsetsControllerCompat(window, window.decorView)
                         .isAppearanceLightStatusBars = false
-                }
-                LaunchedEffect(Unit) {
-                    WidgetBootUpdater.updateAllAppWidgets(this@MainActivity)
                 }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -74,24 +73,44 @@ class MainActivity : ComponentActivity() {
      */
     @Composable
     private fun LandscapeContentView(modifier: Modifier = Modifier) {
-        Row(
-            Modifier
+        BoxWithConstraints(
+            modifier = Modifier
                 .then(modifier)
                 .fillMaxSize()
         ) {
-            AirControlScreen(modifier = Modifier.weight(1f))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                val dataVersion = CarDataBusDataObserver
-                    .dataChangeFlow
-                    .collectAsStateWithLifecycle()
-                key(dataVersion) {
-                    SkyControlScreen()
-                    CarBaseControlScreen()
+            // 1920×720 的有效内容区通常约为 960×360dp。
+            // 左侧空调保留 40%，右侧设置获得 60%，避免设置卡片被压窄。
+            val settingsWeight = if (maxWidth >= 900.dp) 0.60f else 0.56f
+            val airWeight = 1f - settingsWeight
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                AirControlScreen(
+                    modifier = Modifier
+                        .weight(airWeight)
+                        .fillMaxHeight()
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(settingsWeight)
+                        .fillMaxHeight()
+                ) {
+                    // 天窗操作区固定在上方，不参与下方设置列表的滚动。
+                    SkyControlScreen(
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // 设置列表单独滚动，且不再把天窗卡片一起卷走。
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        CarBaseControlScreen(
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
@@ -120,7 +139,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val dataVersion = CarDataBusDataObserver
+                val dataVersion by CarDataBusDataObserver
                     .dataChangeFlow
                     .collectAsStateWithLifecycle()
                 key(dataVersion) {
