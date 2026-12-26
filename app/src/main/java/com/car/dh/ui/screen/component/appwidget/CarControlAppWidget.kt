@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +29,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
 import com.car.dh.R
 import com.car.dh.app.DHApplication
 import com.car.dh.app.GlobalConfig
@@ -38,16 +36,13 @@ import com.car.dh.app.LocalGlobalConfig
 import com.car.dh.ui.screen.base.CarBaseController
 import com.car.dh.ui.screen.base.CarDataBusDataObserver
 import com.car.dh.ui.screen.base.SkyController
-import com.car.dh.ui.screen.component.glance.ImageButton
-import com.car.dh.ui.screen.component.glance.SectionTitleHeader
 import com.car.dh.ui.screen.component.glance.AppWidgetUiCompat
 import com.car.dh.ui.screen.component.glance.FunctionTileButton
+import com.car.dh.ui.screen.component.glance.SectionTitleHeader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.ranges.coerceIn
-import kotlin.times
 
 /** 汽车控制小组件 **/
 class CarControlAppWidget : GlanceAppWidgetReceiver() {

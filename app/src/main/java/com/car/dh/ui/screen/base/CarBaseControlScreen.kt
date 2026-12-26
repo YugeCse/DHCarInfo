@@ -47,7 +47,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun CarBaseControlScreen(modifier: Modifier = Modifier) {
     val viewModel = viewModel<CarBaseControlViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val dataVersion = CarDataBusDataObserver
+    val dataVersion by CarDataBusDataObserver
         .dataChangeFlow
         .collectAsStateWithLifecycle()
     LaunchedEffect(dataVersion) {

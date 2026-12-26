@@ -238,6 +238,7 @@ private fun AirControlAppWidgetContent(
                     modifier = GlanceModifier
                         .fillMaxWidth()
                         .height(pillHeight),
+                    enabled = isPowerOn,
                     btnSize = tileBtnSize,
                     level = if (isPowerOn) windLevel else 0,
                     maxLevel = AirController.WIND_MAX,
