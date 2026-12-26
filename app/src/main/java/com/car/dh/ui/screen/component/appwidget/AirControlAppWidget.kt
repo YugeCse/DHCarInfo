@@ -169,7 +169,7 @@ private fun AirControlAppWidgetContent(
                         icon = if (isAcOn)
                             R.drawable.ic_air_ac_status_on
                         else R.drawable.ic_air_ac_status_off,
-                        onClick = airController::toggleFrontDefrost,
+                        onClick = airController::toggleAc,
                     )
                     Spacer(GlanceModifier.defaultWeight())
                     FunctionTileButton(
