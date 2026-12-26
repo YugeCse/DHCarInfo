@@ -4,17 +4,19 @@ plugins {
 }
 
 android {
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("/Users/hwang/workspace/Coding/tools/apk-signer/hwang.jks")
-            storePassword = "Cosecant"
-            keyAlias = "cosecant"
-            keyPassword = "Cosecant"
-        }
-    }
+    // signingConfigs {
+    //     getByName("debug") {
+    //         storeFile = file("/Users/hwang/workspace/Coding/tools/apk-signer/hwang.jks")
+    //         storePassword = "Cosecant"
+    //         keyAlias = "cosecant"
+    //         keyPassword = "Cosecant"
+    //     }
+    // }
     namespace = "com.car.dh"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
     defaultConfig {
         applicationId = "com.car.dh"
@@ -23,7 +25,7 @@ android {
         versionCode = 2
         versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        signingConfig = signingConfigs.getByName("debug")
+    //    signingConfig = signingConfigs.getByName("debug")
     }
     buildTypes {
         release {
@@ -60,6 +62,7 @@ dependencies {
     implementation(libs.androidx.glance.appwidget.preview)
     implementation(libs.androidx.glance.glance.preview)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.lifecycle.lifecycle.viewmodel2)
     implementation(libs.androidx.lifecycle.lifecycle.viewmodel.compose2)
     implementation(libs.colorpicker.compose)

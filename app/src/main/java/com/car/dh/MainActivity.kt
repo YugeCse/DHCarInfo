@@ -44,9 +44,6 @@ class MainActivity : ComponentActivity() {
                     WindowInsetsControllerCompat(window, window.decorView)
                         .isAppearanceLightStatusBars = false
                 }
-                LaunchedEffect(Unit) {
-                    WidgetBootUpdater.updateAllAppWidgets(this@MainActivity)
-                }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = DHCarInfoTheme.bg
