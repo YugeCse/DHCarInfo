@@ -179,7 +179,10 @@ fun CarBaseControlScreen(modifier: Modifier = Modifier) {
                 iconRes = R.drawable.ic_set_language,
                 title = "车机语言",
                 options = listOf("中文", "英文", "俄语"),
-                selection = uiState.carLanguageValue
+                selection = when (uiState.carLanguageValue) {
+                    3 -> 2
+                    else -> uiState.carLanguageValue
+                }
             ) { index ->
                 viewModel.setSysLanguageValue(if (index == 2) 3 else index)
             }

@@ -156,6 +156,20 @@ class AirController private constructor(
     /** 获取风向，吹脚 **/
     fun getBlowFoot(): Int = DataCanbus.DATA[U_AIR_BLOW_FOOT_LEFT]
 
+    /** 获取吹向信息 **/
+    fun getBlowInfo(isPowerOn: Boolean): String {
+        return when {
+            !isPowerOn -> "风向"
+            getBlowUp() == 1 -> "吹面"
+
+            getBlowBody() == 1 -> "吹面+吹脚"
+
+            getBlowFoot() == 1 -> "吹脚"
+
+            else -> "吹脚+除雾"
+        }
+    }
+
     /** 获取左边温度 **/
     fun getTempLeft(): Float = convertTemp(DataCanbus.DATA[U_AIR_TEMP_LEFT])
 
@@ -198,7 +212,7 @@ class AirController private constructor(
     fun toggleAuto() = pressKey(intArrayOf(0x20, 0, 0, 0, 0, 0))
 
     /** 风向切换（b0=0x40） **/
-    fun toggleMode() = pressKey(intArrayOf(0x40, 0, 0, 0, 0, 0))
+    fun toggleBlowMode() = pressKey(intArrayOf(0x40, 0, 0, 0, 0, 0))
 
     /** 温度升高（b3=0x02，单步 +0.5°C） **/
     fun increaseTemp() = pressKey(intArrayOf(0, 0, 0, 0x02, 0, 0))
@@ -214,9 +228,13 @@ class AirController private constructor(
         val current = getTempLeft()
         val clamped = target.coerceIn(TEMP_MIN, TEMP_MAX)
         // 当前温度无效（LO/HI/未读取）或已到位时忽略
-        if (current !in TEMP_MIN..TEMP_MAX || current == clamped) return
+        if (current !in TEMP_MIN..TEMP_MAX ||
+            current == clamped
+        ) return
         val key = if (clamped > current) 0x02 else 0x01
-        val steps = ((clamped - current) / TEMP_STEP).toInt().coerceAtLeast(1)
+        val steps = ((clamped - current) / TEMP_STEP)
+            .toInt()
+            .coerceAtLeast(1)
         launch {
             repeat(steps) {
                 send(0, 0, 0, key, 0, 0)

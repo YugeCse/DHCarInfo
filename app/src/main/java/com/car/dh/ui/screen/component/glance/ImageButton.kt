@@ -79,13 +79,21 @@ fun ImageButton(
             ),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            colorFilter = if (!useColorTint) null else ColorFilter.tint(ColorProvider(Color.White)),
+            colorFilter = when {
+                !useColorTint -> null
+                else -> ColorFilter.tint(ColorProvider(Color.White))
+            },
         )
         if (!title?.trim().isNullOrEmpty()) {
+            // val fontSize =
+            //     if (title.length > 3) 10.sp else 11.sp
             Spacer(GlanceModifier.height(3.dp))
             Text(
                 text = title,
-                style = TextStyle(fontSize = 11.sp, color = ColorProvider(titleColor))
+                style = TextStyle(
+                    fontSize = 11.sp,
+                    color = ColorProvider(titleColor)
+                )
             )
         }
     }

@@ -2,6 +2,7 @@ package com.car.dh.ui.screen.component.appwidget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -32,6 +33,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -135,7 +137,7 @@ private fun AirControlAppWidgetContent(
         val tileBtnSize = (width * 0.15f).coerceIn(40.dp, 54.dp)
         // BYD 风格：风量排在温控胶囊上一排，底部为左右两个温度胶囊
         val pillHeight = (width * 0.16f).coerceIn(52.dp, 64.dp)
-        val pillBtnSize = (width * 0.10f).coerceIn(32.dp, 42.dp)
+        // val pillBtnSize = (width * 0.10f).coerceIn(32.dp, 42.dp)
         val pillValueFontSize = (width.value * 0.305f).coerceIn(15f, 28f).sp
         // 温度文案：到极值时自动显示 LO / HI
         val tempTextLeft = formatTemp(tempLeft)
@@ -198,8 +200,6 @@ private fun AirControlAppWidgetContent(
                                     airController.getBlowFoot() == 1)
                     FunctionTileButton(
                         size = tileBtnSize,
-                        title = "风向",
-                        titleColor = globalConfig.airAppWidgetSubTextColor,
                         active = isDirAvailable,
                         icon = when {
                             airController.getBlowUp() == 1 ->
@@ -213,7 +213,9 @@ private fun AirControlAppWidgetContent(
 
                             else -> R.drawable.ic_air_dir_frost
                         },
-                        onClick = airController::toggleMode,
+                        title = airController.getBlowInfo(isPowerOn),
+                        titleColor = globalConfig.airAppWidgetSubTextColor,
+                        onClick = airController::toggleBlowMode,
                     )
                 }
                 Spacer(GlanceModifier.defaultWeight())
@@ -225,12 +227,14 @@ private fun AirControlAppWidgetContent(
                     valueFontSize = pillValueFontSize,
                     valueText = tempTextLeft,
                     valueColor = ColorProvider(
-                        if (isPowerOn) globalConfig.airAppWidgetTempTextColor
+                        if (isPowerOn)
+                            globalConfig.airAppWidgetTempTextColor
                         else globalConfig.airAppWidgetSubTextColor
                     ),
                     enabled = isPowerOn,
                     onDecrease = airController::decreaseTemp,
                     onIncrease = airController::increaseTemp,
+                    onTargetTemp = airController::setTempTo,
                 )
                 Spacer(GlanceModifier.defaultWeight())
                 // 风量排：− 阶梯条 ＋
@@ -408,6 +412,7 @@ private fun WindLevelBar(
  * @param enabled 是否可用
  * @param onDecrease 减少点击事件
  * @param onIncrease 新增点击事件
+ * @param onTargetTemp 设置目标温度
  */
 @Composable
 @SuppressLint("RestrictedApi")
@@ -421,6 +426,7 @@ private fun TempStepperPill(
     enabled: Boolean,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
+    onTargetTemp: (Float) -> Unit
 ) {
     val btnBg = ImageProvider(
         if (enabled)
@@ -442,24 +448,49 @@ private fun TempStepperPill(
             activeIcon = R.drawable.ic_widget_minus,
         )
         Spacer(GlanceModifier.width(8.dp))
-        Row(
-            modifier = GlanceModifier
-                .defaultWeight()
+        Box(
+            modifier = GlanceModifier.defaultWeight()
                 .height(btnSize)
                 .background(ImageProvider(R.drawable.bg_pill)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = valueText,
-                maxLines = 1,
-                style = TextStyle(
-                    color = valueColor,
-                    fontSize = valueFontSize,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
+            Row(
+                modifier = GlanceModifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = valueText,
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = valueColor,
+                        fontSize = valueFontSize,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
                 )
-            )
+            }
+            Row(
+                modifier = GlanceModifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val count = ((AirController.TEMP_MAX -
+                        AirController.TEMP_MIN) * 2).toInt()
+                repeat(count) { index ->
+                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                        Box(
+                            modifier = GlanceModifier
+                                .defaultWeight()
+                                .fillMaxHeight()
+                                .clickable {
+                                    if (!enabled)
+                                        return@clickable
+                                    onTargetTemp.invoke(AirController.TEMP_MIN + index * 0.5f)
+                                }
+                        ) {}
+                    }
+                }
+            }
         }
         Spacer(GlanceModifier.width(8.dp))
         ImageButton(

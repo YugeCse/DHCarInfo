@@ -175,6 +175,18 @@ class AirControlViewModel : ViewModel() {
         } else controller.setTempMax()
     }
 
+    /** 设置温度到目标温度 **/
+    fun setTargetTemp(value: Float) {
+        if (isInEditInspectorMode) {
+            updateUiState {
+                copy(
+                    airStateInfo =
+                        airStateInfo.copy(temp = value)
+                )
+            }
+        } else controller.setTempTo(value)
+    }
+
     /** 设置风力 **/
     fun setWindLevel(level: Int) {
         if (isInEditInspectorMode) {
@@ -247,7 +259,7 @@ class AirControlViewModel : ViewModel() {
     }
 
     /** 切换模式 **/
-    fun toggleMode() = controller.toggleMode()
+    fun toggleMode() = controller.toggleBlowMode()
 
     /** 切换 AC 模式 **/
     fun toggleAc() {

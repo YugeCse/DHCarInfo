@@ -3,6 +3,7 @@ package com.car.dh.ui.screen.air
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,23 +20,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberRangeSliderState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -44,6 +64,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.car.dh.R
@@ -108,6 +130,7 @@ fun AirControlScreen(modifier: Modifier = Modifier) {
                             onTempDown = viewModel::decreaseTemp,
                             onSetMin = viewModel::setTempMin,
                             onSetMax = viewModel::setTempMax,
+                            onChange = viewModel::setTargetTemp,
                             onRelease = viewModel::releaseKey,
                         )
                         WindPanel(
@@ -261,6 +284,7 @@ private fun TemperaturePanel(
     onTempDown: () -> Unit,
     onSetMin: () -> Unit = {},
     onSetMax: () -> Unit = {},
+    onChange: (Float) -> Unit = {},
     onRelease: () -> Unit,
 ) {
     Row(
@@ -293,9 +317,16 @@ private fun TemperaturePanel(
                 inactiveIcon = R.drawable.ic_data_increment_inactive
             )
         }
-        Box(Modifier.weight(1f), Alignment.Center) {
+        ConstraintLayout(Modifier.weight(1f)) {
+            val [coreView, tempLow, tempHigh, tempSlider, tempDragText] = createRefs()
             Row(
-                modifier = Modifier,
+                modifier = Modifier.constrainAs(coreView) {
+                    top.linkTo(parent.top)
+                    start.linkTo(tempLow.end)
+                    end.linkTo(tempHigh.start)
+                    bottom.linkTo(parent.bottom)
+                    width = Dimension.fillToConstraints
+                },
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
@@ -313,15 +344,90 @@ private fun TemperaturePanel(
                     color = DHCarInfoTheme.subText
                 )
             }
+            val steps =
+                (AirController.TEMP_MAX - AirController.TEMP_MIN) * 2f
+            val sliderState = rememberSliderState(
+                value = temp,
+                steps = steps.toInt(),
+                trackRange = AirController.TEMP_MIN..AirController.TEMP_MAX
+            )
+            var tempVal by remember(temp) { mutableFloatStateOf(temp) }
+            val isSliderDragging = sliderState.isDragging
+            Slider(
+                modifier = Modifier.constrainAs(tempSlider) {
+                    start.linkTo(tempLow.end, 12.dp)
+                    end.linkTo(tempHigh.start, 12.dp)
+                    bottom.linkTo(parent.bottom)
+                    width = Dimension.fillToConstraints
+                    height = Dimension.value(10.dp)
+                },
+                enabled = active,
+                state = sliderState,
+                onValueChange = { if (isSliderDragging) tempVal = it },
+                onValueChangeFinished = { onChange(sliderState.value) },
+                thumb = {},
+                track = { state ->
+                    val value = state.coercedValueAsFraction
+                    Canvas(
+                        Modifier
+                            .clip(RoundedCornerShape(100.dp))
+                            .fillMaxWidth()
+                            .height(10.dp)
+                    ) {
+                        val targetPath = Path().apply {
+                            addRoundRect(RoundRect(Rect(Offset.Zero, size)))
+                            close()
+                        }
+                        withTransform({
+                            this.clipPath(targetPath, ClipOp.Intersect)
+                        }) {
+                            drawRect(
+                                topLeft = Offset.Zero,
+                                brush = SolidColor(DHCarInfoTheme.inactive),
+                            )
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.Blue.copy(alpha = 0.7f),
+                                        Color.Red.copy(alpha = 0.7f)
+                                    )
+                                ),
+                                topLeft = Offset.Zero,
+                                size = size.copy(width = size.width * value)
+                            )
+                        }
+                    }
+                }
+            )
+            // Text(
+            //     modifier = Modifier
+            //         .constrainAs(tempSlider) {
+            //             start.linkTo(parent.start)
+            //             bottom.linkTo(tempSlider.top)
+            //             width = Dimension.wrapContent
+            //             height = Dimension.wrapContent
+            //         }
+            //         .clip(RoundedCornerShape(5.dp))
+            //         .background(Color.LightGray)
+            //         .padding(horizontal = 6.dp),
+            //     color = Color.Black,
+            //     text = "${tempVal.toInt()}",
+            // )
             TempExtremeButton(
-                modifier = Modifier.align(Alignment.CenterStart),
+                modifier = Modifier.constrainAs(tempLow) {
+                    start.linkTo(parent.start)
+                    centerVerticallyTo(parent)
+                },
                 label = "LO",
                 atExtreme = AcAirTempUtils.formatTemp(temp) == "LO",
                 enabled = active,
                 onClick = onSetMin
             )
             TempExtremeButton(
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier.constrainAs(tempHigh) {
+                    end.linkTo(parent.end)
+                    centerVerticallyTo(parent)
+                },
                 label = "HI",
                 atExtreme = AcAirTempUtils.formatTemp(temp) == "HI",
                 enabled = active,
@@ -364,9 +470,9 @@ private fun TempExtremeButton(
     onClick: () -> Unit
 ) {
     val bg by animateColorAsState(
-        targetValue = if (atExtreme) DHCarInfoTheme.accent else DHCarInfoTheme.inactive,
+        label = "tempExtreme$label",
         animationSpec = tween(180),
-        label = "tempExtreme$label"
+        targetValue = if (atExtreme) DHCarInfoTheme.accent else DHCarInfoTheme.inactive,
     )
     Box(
         modifier = Modifier
