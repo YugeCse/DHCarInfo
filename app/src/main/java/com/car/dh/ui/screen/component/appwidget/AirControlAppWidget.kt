@@ -477,18 +477,16 @@ private fun TempStepperPill(
                 val count = ((AirController.TEMP_MAX -
                         AirController.TEMP_MIN) * 2).toInt()
                 repeat(count) { index ->
-                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                        Box(
-                            modifier = GlanceModifier
-                                .defaultWeight()
-                                .fillMaxHeight()
-                                .clickable {
-                                    if (!enabled)
-                                        return@clickable
-                                    onTargetTemp.invoke(AirController.TEMP_MIN + index * 0.5f)
-                                }
-                        ) {}
-                    }
+                    Box(
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .fillMaxHeight()
+                            .clickable {
+                                if (!enabled)
+                                    return@clickable
+                                onTargetTemp.invoke(AirController.TEMP_MIN + index * 0.5f)
+                            }
+                    ) {}
                 }
             }
         }
